@@ -4,8 +4,8 @@
     "slug": "promate",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/promate_logo.png",
-    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon-square.png",
+    "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
@@ -30,7 +30,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/icon-square.png",
         "backgroundColor": "#ffffff"
       },
       "package": "com.promate.app",
@@ -61,7 +61,8 @@
           "photosPermission": "Allow Promate to access your photos to upload task proof images."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-font"
     ],
     "extra": {
       "eas": {
