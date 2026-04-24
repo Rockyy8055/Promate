@@ -16,7 +16,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.promate.app",
+      "bundleIdentifier": "com.promateindia.app",
       "buildNumber": "1",
       "config": {
         "googleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
@@ -33,7 +33,7 @@
         "foregroundImage": "./assets/icon-square.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.promate.app",
+      "package": "com.promateindia.app",
       "versionCode": 1,
       "permissions": [
         "android.permission.CAMERA",

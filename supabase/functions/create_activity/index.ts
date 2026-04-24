@@ -138,7 +138,7 @@ serve(async (req: Request) => {
     const { data: profileCheck, error: profileError } = await serviceClient
       .from('profiles')
       .select('id, name, avatar_url')
-      .eq('id', user_id)
+      .eq('user_id', user_id)
       .single()
 
     if (!profileError && profileCheck) {
@@ -215,9 +215,15 @@ serve(async (req: Request) => {
           location_name: location_name?.trim() || null,
           expiry_time: activity.expiry_time,
           created_at: activity.created_at,
+          last_active_at: activity.created_at,
+          join_count: 0,
+          view_count: 0,
           media_url: activity.media_url || null,
           media_type: activity.media_type || null,
           media_items: activity.media_items || null,
+          user_name: userName,
+          user_avatar: userAvatar,
+          user_rating: 5,
         },
         message: 'Activity created successfully',
       }),

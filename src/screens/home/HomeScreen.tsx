@@ -98,34 +98,11 @@ const CustomMarker: React.FC<{
   isSelected: boolean;
   onPress: () => void;
 }> = ({ post, isSelected, onPress }) => {
-  const pulseAnim = useRef(new Animated.Value(1)).current;
   const liveStatus = getLiveStatus(post.last_active_at || null);
   const expiringSoon = isExpiringSoon(post);
 
   // Debug log to see marker data
   console.log('[CustomMarker] Rendering marker for post:', post.id, 'user_name:', post.user_name, 'user_avatar:', post.user_avatar?.substring(0, 50));
-
-  // Pulse animation for active users
-  useEffect(() => {
-    if (liveStatus === 'active') {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.15,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 800,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    } else {
-      pulseAnim.setValue(1);
-    }
-  }, [liveStatus]);
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -137,9 +114,9 @@ const CustomMarker: React.FC<{
 
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.9}>
-      <Animated.View style={[
+      <View style={[
         styles.markerContainer,
-        { opacity: getOpacity(), transform: [{ scale: pulseAnim }] },
+        { opacity: getOpacity() },
       ]}>
         {/* Task Text Above Marker */}
         <View style={styles.markerTextContainer}>
@@ -185,7 +162,7 @@ const CustomMarker: React.FC<{
             <Ionicons name="time" size={10} color="#FF6B6B" />
           </View>
         )}
-      </Animated.View>
+      </View>
     </TouchableOpacity>
   );
 };
@@ -597,7 +574,7 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
                   longitude: marker.post.longitude,
                 }}
                 onPress={() => handleMarkerPress(marker.post)}
-                tracksViewChanges={true}
+                tracksViewChanges={Platform.OS === 'android' ? selectedMarkerId === marker.id : true}
               >
                 <CustomMarker
                   post={marker.post}
@@ -1302,7 +1279,7 @@ const styles = StyleSheet.create({
     paddingVertical: hp(4),
     borderRadius: borderRadius.lg,
     marginBottom: hp(4),
-    maxWidth: wp(140),
+    width: wp(140),
     backgroundColor: '#FFFFFF',
     ...SHADOWS.medium,
   },
@@ -1310,6 +1287,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: '600',
     textAlign: 'center',
+    lineHeight: fontSize.xs * 1.2,
     color: '#333',
   },
   markerName: {
