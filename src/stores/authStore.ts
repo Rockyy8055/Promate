@@ -35,6 +35,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initialize: async () => {
     try {
+      // Check if Supabase is available
+      if (!supabase) {
+        console.error('[AUTH] Supabase client not initialized - cannot proceed');
+        set({ isInitialized: true });
+        return;
+      }
+      
       const { data: { session }, error } = await supabase.auth.getSession();
       
       // Handle invalid refresh token error

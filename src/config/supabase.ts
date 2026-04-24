@@ -1,16 +1,31 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { ENV } from './env';
+import { ENV, isSupabaseConfigured } from './env';
 
-export const supabase = createClient(ENV.SUPABASE_URL, ENV.SUPABASE_ANON_KEY, {
-  auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
-  },
-});
+// Defensive Supabase initialization - won't crash if env vars missing
+let supabaseClient: ReturnType<typeof createClient> | null = null;
+
+try {
+  if (isSupabaseConfigured()) {
+    supabaseClient = createClient(ENV.SUPABASE_URL, ENV.SUPABASE_ANON_KEY, {
+      auth: {
+        storage: AsyncStorage,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+      },
+    });
+    console.log('[SUPABASE] Client initialized successfully');
+  } else {
+    console.error('[SUPABASE] Missing configuration - client not initialized');
+  }
+} catch (error) {
+  console.error('[SUPABASE] Failed to initialize:', error);
+}
+
+// Export with null fallback - code should check before using
+export const supabase = supabaseClient!;
 
 // ============================================
 // DATABASE TYPES (Matching Backend Schema)

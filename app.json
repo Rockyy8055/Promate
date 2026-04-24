@@ -19,7 +19,7 @@
       "bundleIdentifier": "com.promateindia.app",
       "buildNumber": "1",
       "config": {
-        "googleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
+        "googleMapsApiKey": "AIzaSyAoH56km6pXm8S1HDBGMXS2oy326mvrocI"
       },
       "infoPlist": {
         "NSCameraUsageDescription": "Allow Promate to access your camera to upload task proof images.",
@@ -45,7 +45,7 @@
       ],
       "config": {
         "googleMaps": {
-          "apiKey": "YOUR_GOOGLE_MAPS_API_KEY"
+          "apiKey": "AIzaSyAoH56km6pXm8S1HDBGMXS2oy326mvrocI"
         }
       }
     },
