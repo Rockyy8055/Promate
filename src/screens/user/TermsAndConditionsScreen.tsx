@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
 import { useNavigation } from '@react-navigation/native';
+import { useAppStore } from '../../stores/appStore';
 import { wp, hp, spacing, borderRadius, fontSize } from '../../utils/responsive';
 
 interface TermsAndConditionsScreenProps {
@@ -27,11 +28,24 @@ export const TermsAndConditionsScreen: React.FC<TermsAndConditionsScreenProps> =
 }) => {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation();
+  const { termsAccepted, setTermsAccepted } = useAppStore();
   const [isChecked, setIsChecked] = useState(false);
 
+  // Determine if we should show accepted status
+  const isAlreadyAccepted = termsAccepted || showAcceptedStatus;
+
   const handleAccept = () => {
-    if (isChecked && onAccept) {
-      onAccept();
+    if (isChecked) {
+      // Save to AsyncStorage via appStore
+      setTermsAccepted(true);
+      
+      // Call onAccept callback if provided (for RootNavigator flow)
+      if (onAccept) {
+        onAccept();
+      } else {
+        // For ProfileScreen flow - go back
+        navigation.goBack();
+      }
     }
   };
 
@@ -303,7 +317,7 @@ export const TermsAndConditionsScreen: React.FC<TermsAndConditionsScreenProps> =
 
       {/* Bottom Section */}
       <View style={[styles.bottomSection, { backgroundColor: colors.background }]}>
-        {showAcceptedStatus ? (
+        {isAlreadyAccepted ? (
           <View style={[styles.acceptedContainer, { backgroundColor: colors.success + '20' }]}>
             <Ionicons name="checkmark-circle" size={24} color={colors.success} />
             <Text style={[styles.acceptedText, { color: colors.success }]}>
