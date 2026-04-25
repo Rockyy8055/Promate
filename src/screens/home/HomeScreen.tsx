@@ -12,6 +12,7 @@ import {
   ScrollView,
   Animated,
   Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -97,7 +98,8 @@ const CustomMarker: React.FC<{
   post: Post;
   isSelected: boolean;
   onPress: () => void;
-}> = ({ post, isSelected, onPress }) => {
+  isDark?: boolean;
+}> = ({ post, isSelected, onPress, isDark }) => {
   const liveStatus = getLiveStatus(post.last_active_at || null);
   const expiringSoon = isExpiringSoon(post);
 
@@ -112,6 +114,9 @@ const CustomMarker: React.FC<{
   // Always return 1 for solid markers (no transparency)
   const getOpacity = () => 1;
 
+  const markerBgColor = isDark ? '#2d2d2d' : '#FFFFFF';
+  const markerTextColor = isDark ? '#ffffff' : '#333';
+  
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.9}>
       <View style={[
@@ -119,8 +124,8 @@ const CustomMarker: React.FC<{
         { opacity: getOpacity() },
       ]}>
         {/* Task Text Above Marker */}
-        <View style={styles.markerTextContainer}>
-          <Text style={styles.markerText} numberOfLines={2}>
+        <View style={[styles.markerTextContainer, { backgroundColor: markerBgColor }]}>
+          <Text style={[styles.markerText, { color: markerTextColor }]} numberOfLines={2}>
             {post.text}
           </Text>
         </View>
@@ -152,7 +157,7 @@ const CustomMarker: React.FC<{
         </View>
         
         {/* User Name Below Marker */}
-        <Text style={styles.markerName} numberOfLines={1}>
+        <Text style={[styles.markerName, { backgroundColor: markerBgColor, color: markerTextColor }]} numberOfLines={1}>
           {post.user_name?.split(' ')[0] || 'User'}
         </Text>
         
@@ -193,6 +198,25 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
   const { location, setLocation, nearbyPosts, setNearbyPosts, selectedPost, setSelectedPost } = useAppStore();
   const { user } = useAuthStore();
   const { colors, isDark } = useTheme();
+  
+  // Map style based on theme - memoized to force re-render on theme change
+  const mapCustomStyle = useMemo(() => {
+    if (isDark) {
+      return [
+        { elementType: 'geometry', stylers: [{ color: '#1a1a1a' }] },
+        { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1a1a' }] },
+        { elementType: 'labels.text.fill', stylers: [{ color: '#6b7280' }] },
+        { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2d2d2d' }] },
+        { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1a1a1a' }] },
+        { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f0f0f' }] },
+        { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#252525' }] },
+        { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1a2a1a' }] },
+        { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#252525' }] },
+        { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#1a1a1a' }] },
+      ];
+    }
+    return [];
+  }, [isDark]);
   const mapRef = useRef<MapView>(null);
   const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [showPostSheet, setShowPostSheet] = useState(false);
@@ -506,21 +530,11 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
     <View style={styles.container}>
       {/* Map */}
       <MapView
+        key={isDark ? 'dark' : 'light'}
         ref={mapRef}
         style={styles.map}
         provider={PROVIDER_GOOGLE}
-        customMapStyle={isDark ? [
-          { elementType: 'geometry', stylers: [{ color: '#1a1a1a' }] },
-          { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1a1a' }] },
-          { elementType: 'labels.text.fill', stylers: [{ color: '#6b7280' }] },
-          { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2d2d2d' }] },
-          { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1a1a1a' }] },
-          { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f0f0f' }] },
-          { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#252525' }] },
-          { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1a2a1a' }] },
-          { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#252525' }] },
-          { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#1a1a1a' }] },
-        ] : undefined}
+        customMapStyle={mapCustomStyle}
         initialRegion={{
           latitude: location.latitude || 12.9716,
           longitude: location.longitude || 77.5946,
@@ -580,6 +594,7 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
                   post={marker.post}
                   isSelected={selectedMarkerId === marker.id}
                   onPress={() => handleMarkerPress(marker.post)}
+                  isDark={isDark}
                 />
               </Marker>
             );
@@ -1280,7 +1295,6 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     marginBottom: hp(4),
     width: wp(140),
-    backgroundColor: '#FFFFFF',
     ...SHADOWS.medium,
   },
   markerText: {
@@ -1288,7 +1302,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: fontSize.xs * 1.2,
-    color: '#333',
   },
   markerName: {
     fontSize: fontSize.xs,
@@ -1297,7 +1310,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: hp(2),
     borderRadius: borderRadius.md,
-    backgroundColor: '#FFFFFF',
   },
   activeBadge: {
     position: 'absolute',
