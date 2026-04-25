@@ -572,6 +572,12 @@ export const ProfileScreen: React.FC = ({ navigation }: any) => {
 
   const menuItems = [
     {
+      id: 'terms',
+      icon: 'document-text-outline',
+      label: 'Terms & Conditions',
+      onPress: () => navigation.navigate('TermsAndConditions'),
+    },
+    {
       id: 'about',
       icon: 'information-circle-outline',
       label: 'About',

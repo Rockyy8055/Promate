@@ -70,7 +70,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   
   // Terms acceptance
   termsAccepted: false,
-  setTermsAccepted: (accepted) => set({ termsAccepted: accepted }),
+  setTermsAccepted: (accepted) => {
+    AsyncStorage.setItem('terms_accepted', accepted ? 'true' : 'false');
+    set({ termsAccepted: accepted });
+  },
   checkLocalTermsAcceptance: async () => {
     try {
       const accepted = await AsyncStorage.getItem('terms_accepted');

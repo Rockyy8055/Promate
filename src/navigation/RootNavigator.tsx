@@ -9,6 +9,7 @@ import { LocationPickerScreen } from '../screens/location/LocationPickerScreen';
 import { ChatScreen } from '../screens/chat/ChatScreen';
 import { MateChatScreen } from '../screens/chat/MateChatScreen';
 import { AboutScreen } from '../screens/user/AboutScreen';
+import { TermsAndConditionsScreen } from '../screens/user/TermsAndConditionsScreen';
 import { checkTermsAcceptance } from '../services/api';
 
 const Stack = createNativeStackNavigator();
@@ -64,6 +65,18 @@ export const RootNavigator = () => {
     );
   }
 
+  // Authenticated but terms not accepted - show terms screen
+  if (!termsAccepted) {
+    return (
+      <TermsAndConditionsScreen
+        isModal={true}
+        onAccept={() => setTermsAccepted(true)}
+        showAcceptButton={true}
+        showAcceptedStatus={false}
+      />
+    );
+  }
+
   // Authenticated - show main app with tab navigation
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -72,6 +85,7 @@ export const RootNavigator = () => {
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="MateChat" component={MateChatScreen} />
       <Stack.Screen name="About" component={AboutScreen} />
+      <Stack.Screen name="TermsAndConditions" component={TermsAndConditionsScreen} />
     </Stack.Navigator>
   );
 };
