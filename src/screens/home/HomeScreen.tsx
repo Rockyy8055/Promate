@@ -360,7 +360,9 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
     
     setIsFetchingPosts(true);
     try {
-      const result = await getNearbyPosts(location.latitude, location.longitude, 5);
+      // Use 10km radius to show more posts
+      const result = await getNearbyPosts(location.latitude, location.longitude, 10);
+      console.log('[loadNearbyPosts] Result:', result.success, 'count:', result.data?.length || 0);
       if (result.success && result.data) {
         // Debug: Log first post to see user data
         if (result.data.length > 0) {
@@ -372,6 +374,7 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
         }
         setNearbyPosts(result.data as Post[]);
       } else {
+        console.log('[loadNearbyPosts] No data or error:', result.error);
         setNearbyPosts([]);
       }
     } catch (error) {

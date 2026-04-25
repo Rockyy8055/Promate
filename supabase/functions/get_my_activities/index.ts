@@ -62,6 +62,27 @@ serve(async (req: Request) => {
       console.log('No body or invalid JSON')
     }
     
+    // Also try to get user_id from JWT token as fallback
+    if (!user_id) {
+      const authHeader = req.headers.get('Authorization')
+      if (authHeader?.startsWith('Bearer ')) {
+        try {
+          // Create anon client to verify JWT
+          const anonClient = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_ANON_KEY') || '', {
+            auth: { autoRefreshToken: false, persistSession: false }
+          })
+          const token = authHeader.replace('Bearer ', '')
+          const { data: { user } } = await anonClient.auth.getUser(token)
+          if (user) {
+            user_id = user.id
+            console.log('Got user_id from JWT:', user_id)
+          }
+        } catch (e) {
+          console.log('Failed to extract user from JWT')
+        }
+      }
+    }
+    
     if (!user_id) {
       return errorResponse('user_id is required. Please login.', 401)
     }
@@ -77,7 +98,7 @@ serve(async (req: Request) => {
     // Fetch ALL activity_posts for this user (including deleted ones for history)
     const { data: activities, error: fetchError } = await serviceClient
       .from('activity_posts')
-      .select('id, text, category, latitude, longitude, location_name, expiry_time, media_url, media_type, media_items, created_at, deleted_at, join_count, view_count, user_id')
+      .select('id, text, category, latitude, longitude, location_name, expiry_time, media_url, media_type, media_items, created_at, deleted_at, join_count, view_count, user_id, last_active_at')
       .eq('user_id', user_id)
       .order('created_at', { ascending: false })
 
@@ -85,15 +106,26 @@ serve(async (req: Request) => {
       console.error('Fetch error:', fetchError.message, fetchError.details, fetchError.code)
     }
 
+    // Get user's profile for name and avatar
+    const { data: profile, error: profileError } = await serviceClient
+      .from('profiles')
+      .select('name, avatar_url, rating')
+      .eq('user_id', user_id)
+      .single()
+
+    const userName = profile?.name || 'Anonymous'
+    const userAvatar = profile?.avatar_url || null
+    const userRating = profile?.rating || 5
+
     // Fetch ALL profile_posts for this user
-    const { data: profilePosts, error: profileError } = await serviceClient
+    const { data: profilePosts, error: profilePostsError } = await serviceClient
       .from('profile_posts')
       .select('id, media_url, media_type, caption, created_at, user_id')
       .eq('user_id', user_id)
       .order('created_at', { ascending: false })
 
-    if (profileError) {
-      console.error('Profile posts fetch error:', profileError.message)
+    if (profilePostsError) {
+      console.error('Profile posts fetch error:', profilePostsError.message)
     }
 
     // Fetch ALL tasks for this user
@@ -136,11 +168,22 @@ serve(async (req: Request) => {
       view_count: 0,
       user_id: t.user_id,
       runner_id: t.runner_id,
+      user_name: userName,
+      user_avatar: userAvatar,
+      user_rating: userRating,
       is_task: true
     }))
 
+    // Add user profile data to activities
+    const activitiesWithUser = (activities || []).map((a: any) => ({
+      ...a,
+      user_name: userName,
+      user_avatar: userAvatar,
+      user_rating: userRating,
+    }))
+
     // Combine all posts and sort by created_at - ONLY tasks and activity_posts, NOT profile_posts
-    const allPosts = [...(activities || []), ...tasksAsActivities].sort(
+    const allPosts = [...activitiesWithUser, ...tasksAsActivities].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     )
 

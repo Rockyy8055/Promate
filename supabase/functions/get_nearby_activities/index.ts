@@ -110,7 +110,7 @@ serve(async (req: Request) => {
       
       const { data: fallbackData, error: fallbackError } = await supabase
         .from('activity_posts')
-        .select('id, user_id, text, category, latitude, longitude, location_name, expiry_time, created_at, last_active_at, join_count, view_count, media_url, media_type')
+        .select('id, user_id, text, category, latitude, longitude, location_name, expiry_time, created_at, last_active_at, join_count, view_count, media_url, media_type, media_items')
         .gt('expiry_time', new Date().toISOString())
         .is('deleted_at', null)
         .limit(limit)
