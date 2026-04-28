@@ -137,14 +137,20 @@ serve(async (req: Request) => {
     // Try to get profile info from profiles table
     const { data: profileCheck, error: profileError } = await serviceClient
       .from('profiles')
-      .select('id, name, avatar_url')
+      .select('id, user_id, name, avatar_url')
       .eq('user_id', user_id)
       .single()
+
+    console.log('Profile lookup for user_id:', user_id)
+    console.log('Profile error:', profileError?.message || 'none')
+    console.log('Profile data:', profileCheck ? { id: profileCheck.id, user_id: profileCheck.user_id, name: profileCheck.name } : 'not found')
 
     if (!profileError && profileCheck) {
       userName = profileCheck.name || 'Anonymous'
       userAvatar = profileCheck.avatar_url || null
+      console.log('Using name from profile:', userName)
     } else {
+      console.log('Profile not found, using Anonymous')
       // Fallback: check users table for basic validation
       const { data: userCheck, error: userError } = await serviceClient
         .from('users')

@@ -113,6 +113,7 @@ serve(async (req: Request) => {
         .select('id, user_id, text, category, latitude, longitude, location_name, expiry_time, created_at, last_active_at, join_count, view_count, media_url, media_type, media_items')
         .gt('expiry_time', new Date().toISOString())
         .is('deleted_at', null)
+        .order('created_at', { ascending: false })
         .limit(limit)
 
       if (fallbackError) {
@@ -120,6 +121,7 @@ serve(async (req: Request) => {
       }
       
       rawActivities = fallbackData
+      console.log('Fallback query returned:', rawActivities?.length || 0, 'activities')
     }
 
     if (!rawActivities || rawActivities.length === 0) {
@@ -135,6 +137,7 @@ serve(async (req: Request) => {
 
     const userIds = [...new Set(rawActivities.map((a: any) => a.user_id))]
     console.log(`Found ${rawActivities.length} activities from ${userIds.length} users`)
+    console.log('User IDs:', userIds)
 
     // ============================================
     // STEP 3: Query profiles table separately
@@ -149,6 +152,8 @@ serve(async (req: Request) => {
       console.log('Profiles query error:', profilesError.message)
       // Continue without profiles - use defaults
     }
+    
+    console.log('Profiles fetched:', profiles?.length || 0, profiles?.map((p: any) => ({ user_id: p.user_id, name: p.name })))
 
     // ============================================
     // STEP 4: Create profiles map
@@ -174,6 +179,9 @@ serve(async (req: Request) => {
     let results = rawActivities.map((a: any) => {
       const profile = profilesMap.get(a.user_id)
       
+      // Debug log for each activity
+      console.log(`Activity ${a.id}: user_id=${a.user_id}, profile_found=${!!profile}, profile_name=${profile?.name}`)
+      
       // Use PostGIS distance if available (from RPC), otherwise calculate
       let distance_km: number
       if (a.distance_meters !== null && a.distance_meters !== undefined) {
@@ -192,6 +200,9 @@ serve(async (req: Request) => {
         distance_km = Math.round(R * c * 100) / 100
       }
       
+      const userName = profile?.name || 'Anonymous'
+      console.log(`Returning user_name: ${userName} for activity ${a.id}`)
+      
       return {
         id: a.id,
         text: a.text,
@@ -207,7 +218,7 @@ serve(async (req: Request) => {
         media_url: a.media_url || null,
         media_type: a.media_type || null,
         media_items: a.media_items || null,
-        user_name: profile?.name || 'Anonymous',
+        user_name: userName,
         user_avatar: profile?.avatar_url || null,
         user_rating: profile?.rating || 5,
         distance_km: distance_km,

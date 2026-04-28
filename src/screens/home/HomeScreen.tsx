@@ -292,6 +292,18 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
     fetchLocation();
   }, []);
 
+  // Auto-refresh every 5 seconds
+  useEffect(() => {
+    if (!location.latitude || !location.longitude) return;
+    
+    const interval = setInterval(() => {
+      console.log('[AutoRefresh] Refreshing nearby posts...');
+      loadNearbyPosts();
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [location.latitude, location.longitude]);
+
   useEffect(() => {
     if (location.latitude && location.longitude) {
       // Animate map to the selected location
@@ -364,14 +376,10 @@ export const HomeScreen: React.FC = ({ navigation }: any) => {
       const result = await getNearbyPosts(location.latitude, location.longitude, 10);
       console.log('[loadNearbyPosts] Result:', result.success, 'count:', result.data?.length || 0);
       if (result.success && result.data) {
-        // Debug: Log first post to see user data
-        if (result.data.length > 0) {
-          console.log('[loadNearbyPosts] First post user data:', {
-            id: result.data[0].id,
-            user_name: result.data[0].user_name,
-            user_avatar: result.data[0].user_avatar?.substring(0, 50)
-          });
-        }
+        // Debug: Log ALL posts to see user data
+        result.data.forEach((post: any, idx: number) => {
+          console.log(`[loadNearbyPosts] Post ${idx}: id=${post.id}, user_id=${post.user_id}, user_name=${post.user_name}, user_avatar=${post.user_avatar?.substring(0, 30) || 'none'}`);
+        });
         setNearbyPosts(result.data as Post[]);
       } else {
         console.log('[loadNearbyPosts] No data or error:', result.error);
